@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GeoToolkit Lab</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="GeoToolkit Lab home">
+          <span class="brand-mark">GT</span>
+          <span>
+            <strong>GeoToolkit Lab</strong>
+            <small>Seismic and petrophysics workspace</small>
+          </span>
+        </a>
+
+        <nav class="tool-tabs" aria-label="Toolkit sections">
+          <button class="tab-button active" type="button" data-tool="resolution">Resolution</button>
+          <button class="tab-button" type="button" data-tool="upscaling">Upscaling</button>
+          <button class="tab-button" type="button" data-tool="crossplot">Crossplot</button>
+          <button class="tab-button" type="button" data-tool="forward">Forward Modeling</button>
+          <button class="tab-button" type="button" data-tool="spectral">Spectral Frequency</button>
+        </nav>
+      </header>
+
+      <main class="workspace">
+        <section class="hero" aria-labelledby="pageTitle">
+          <div>
+            <p>Browser demo</p>
+            <h1 id="pageTitle">Geophysicist toolkit for LAS-driven screening</h1>
+            <span>Load well logs, test vertical resolution, upscale curves to seismic scale, and inspect quick crossplots before moving into heavier interpretation workflows.</span>
+          </div>
+          <div class="hero-metrics">
+            <div>
+              <span>Loaded samples</span>
+              <strong id="sampleCount">0</strong>
+            </div>
+            <div>
+              <span>Available curves</span>
+              <strong id="curveCount">0</strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="data-strip" aria-label="LAS input and curve status">
+          <label class="upload-zone" for="lasFile">
+            <input id="lasFile" type="file" accept=".las,.txt" />
+            <strong>Drop in a LAS file</strong>
+            <span>LAS 2.0 style ASCII sections are parsed locally in this browser.</span>
+          </label>
+
+          <div class="curve-panel">
+            <div class="section-heading">
+              <p>Dataset</p>
+              <h2 id="datasetName">Synthetic demo well</h2>
+            </div>
+            <div class="curve-chips" id="curveChips"></div>
+          </div>
+        </section>
+
+        <section class="tool-panel active" id="resolutionPanel" data-panel="resolution" aria-labelledby="resolutionTitle">
+          <div class="panel-header">
+            <div>
+              <p>Topic 1</p>
+              <h2 id="resolutionTitle">Seismic resolution toolkit</h2>
+            </div>
+            <span class="status-pill" id="resolutionStatus">Ready</span>
+          </div>
+
+          <div class="tool-grid resolution-layout">
+            <form class="control-panel" id="resolutionForm">
+              <label>
+                Sonic curve
+                <select id="sonicCurveSelect"></select>
+              </label>
+              <label>
+                Dominant frequency (Hz)
+                <input id="frequencyInput" type="number" min="5" max="120" step="1" value="35" />
+              </label>
+              <label>
+                Fallback velocity (m/s)
+                <input id="velocityFallbackInput" type="number" min="1200" max="7000" step="50" value="3200" />
+              </label>
+              <button class="primary-button" type="submit">Update resolution</button>
+            </form>
+
+            <div class="analysis-card">
+              <canvas id="resolutionCanvas" width="760" height="430" aria-label="Resolution depth trend"></canvas>
+              <dl class="metric-grid">
+                <div>
+                  <dt>Average velocity</dt>
+                  <dd id="velocityMetric">0 m/s</dd>
+                </div>
+                <div>
+                  <dt>Average wavelength</dt>
+                  <dd id="wavelengthMetric">0 m</dd>
+                </div>
+                <div>
+                  <dt>Average resolution</dt>
+                  <dd id="resolutionMetric">0 m</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+        </section>
+
+        <section class="tool-panel" id="upscalingPanel" data-panel="upscaling" aria-labelledby="upscalingTitle">
+          <div class="panel-header">
+            <div>
+              <p>Topic 2</p>
+              <h2 id="upscalingTitle">Log upscaling tool</h2>
+            </div>
+            <span class="status-pill">LAS ready</span>
+          </div>
+
+          <div class="tool-grid">
+            <form class="control-panel" id="upscaleForm">
+              <label>
+                Curve
+                <select id="upscaleCurveSelect"></select>
+              </label>
+              <label>
+                Blocking interval (m)
+                <input id="blockSizeInput" type="number" min="0.5" max="100" step="0.5" value="10" />
+              </label>
+              <label>
+                Method
+                <select id="upscaleMethodSelect">
+                  <option value="mean">Arithmetic mean</option>
+                  <option value="median">Median</option>
+                  <option value="harmonic">Harmonic mean</option>
+                  <option value="moving-average">Moving average + resample</option>
+                </select>
+              </label>
+              <button class="primary-button" type="submit">Run upscaling</button>
+            </form>
+
+            <div class="analysis-card">
+              <canvas id="upscaleCanvas" width="760" height="400" aria-label="Raw and upscaled log display"></canvas>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Top</th>
+                      <th>Base</th>
+                      <th>Samples</th>
+                      <th>Upscaled value</th>
+                    </tr>
+                  </thead>
+                  <tbody id="upscaleTable"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="tool-panel" id="crossplotPanel" data-panel="crossplot" aria-labelledby="crossplotTitle">
+          <div class="panel-header">
+            <div>
+              <p>Topic 3</p>
+              <h2 id="crossplotTitle">Crossplot tool</h2>
+            </div>
+            <span class="status-pill">Interactive</span>
+          </div>
+
+          <div class="tool-grid">
+            <form class="control-panel" id="crossplotForm">
+              <label>
+                X axis
+                <select id="xCurveSelect"></select>
+              </label>
+              <label>
+                Y axis
+                <select id="yCurveSelect"></select>
+              </label>
+              <label>
+                Color by
+                <select id="colorCurveSelect"></select>
+              </label>
+              <label>
+                Fit
+                <select id="fitMethodSelect">
+                  <option value="linear">Linear</option>
+                  <option value="quadratic">Quadratic</option>
+                  <option value="power">Power law</option>
+                  <option value="exponential">Exponential</option>
+                  <option value="none">No fit</option>
+                </select>
+              </label>
+              <label>
+                Point opacity
+                <input id="opacityInput" type="range" min="20" max="100" value="76" />
+              </label>
+              <button class="primary-button" type="submit">Refresh crossplot</button>
+            </form>
+
+            <div class="analysis-card">
+              <canvas id="crossplotCanvas" width="760" height="460" aria-label="Log crossplot"></canvas>
+              <dl class="metric-grid compact">
+                <div>
+                  <dt>Plotted points</dt>
+                  <dd id="pointCountMetric">0</dd>
+                </div>
+                <div>
+                  <dt>Correlation</dt>
+                  <dd id="correlationMetric">0.00</dd>
+                </div>
+                <div>
+                  <dt>Fit equation</dt>
+                  <dd id="fitEquationMetric">-</dd>
+                </div>
+                <div>
+                  <dt>X range</dt>
+                  <dd id="xRangeMetric">-</dd>
+                </div>
+                <div>
+                  <dt>Y range</dt>
+                  <dd id="yRangeMetric">-</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+        </section>
+
+        <section class="tool-panel" id="forwardPanel" data-panel="forward" aria-labelledby="forwardTitle">
+          <div class="panel-header">
+            <div>
+              <p>Seismic model</p>
+              <h2 id="forwardTitle">Seismic forward modeling</h2>
+            </div>
+            <span class="status-pill" id="forwardStatus">Synthetic ready</span>
+          </div>
+
+          <div class="tool-grid resolution-layout">
+            <form class="control-panel" id="forwardForm">
+              <label>
+                Formations: name, velocity m/s, density g/cc, thickness m, width %
+                <textarea id="formationModelInput" rows="7">Shale, 2600, 2.35, 28, 100
+Channel sand, 3100, 2.18, 22, 65
+Coal streak, 2400, 1.65, 8, 45
+Siltstone, 3400, 2.42, 32, 100
+Limestone, 4300, 2.62, 26, 80
+Sandstone, 3600, 2.28, 35, 100</textarea>
+              </label>
+              <label>
+                Wavelet frequency (Hz)
+                <input id="forwardFrequencyInput" type="number" min="5" max="120" step="1" value="35" />
+              </label>
+              <label>
+                Wavelet length (samples)
+                <input id="forwardWaveletLengthInput" type="number" min="21" max="161" step="2" value="81" />
+              </label>
+              <label>
+                Polarity
+                <select id="forwardPolaritySelect">
+                  <option value="normal">Normal</option>
+                  <option value="reverse">Reverse</option>
+                </select>
+              </label>
+              <label>
+                Section traces
+                <input id="forwardTraceCountInput" type="number" min="24" max="180" step="4" value="96" />
+              </label>
+              <label>
+                Structural relief (%)
+                <input id="forwardReliefInput" type="number" min="0" max="80" step="5" value="35" />
+              </label>
+              <button class="primary-button" type="submit">Run model</button>
+            </form>
+
+            <div class="analysis-card">
+              <canvas id="forwardCanvas" width="760" height="460" aria-label="Acoustic impedance, reflectivity, and synthetic trace"></canvas>
+              <dl class="metric-grid compact">
+                <div>
+                  <dt>AI range</dt>
+                  <dd id="aiRangeMetric">-</dd>
+                </div>
+                <div>
+                  <dt>RC range</dt>
+                  <dd id="rcRangeMetric">-</dd>
+                </div>
+                <div>
+                  <dt>Synthetic peak</dt>
+                  <dd id="syntheticPeakMetric">-</dd>
+                </div>
+                <div>
+                  <dt>Samples modeled</dt>
+                  <dd id="forwardSampleMetric">0</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+        </section>
+
+        <section class="tool-panel" id="spectralPanel" data-panel="spectral" aria-labelledby="spectralTitle">
+          <div class="panel-header">
+            <div>
+              <p>Attribute design</p>
+              <h2 id="spectralTitle">Spectral decomposition frequency selector</h2>
+            </div>
+            <span class="status-pill" id="spectralStatus">Frequency set</span>
+          </div>
+
+          <div class="tool-grid resolution-layout">
+            <form class="control-panel" id="spectralForm">
+              <label>
+                Target thickness (m)
+                <input id="spectralThicknessInput" type="number" min="1" max="250" step="1" value="18" />
+              </label>
+              <label>
+                Interval velocity (m/s)
+                <input id="spectralVelocityInput" type="number" min="1200" max="7000" step="50" value="3200" />
+              </label>
+              <label>
+                Low usable frequency (Hz)
+                <input id="spectralLowInput" type="number" min="1" max="120" step="1" value="12" />
+              </label>
+              <label>
+                High usable frequency (Hz)
+                <input id="spectralHighInput" type="number" min="5" max="180" step="1" value="75" />
+              </label>
+              <label>
+                Wavelet cycles in analysis window
+                <input id="spectralCyclesInput" type="number" min="1" max="8" step="0.5" value="3" />
+              </label>
+              <button class="primary-button" type="submit">Calculate frequencies</button>
+            </form>
+
+            <div class="analysis-card">
+              <canvas id="spectralCanvas" width="760" height="390" aria-label="Spectral decomposition frequency design"></canvas>
+              <dl class="metric-grid">
+                <div>
+                  <dt>Target TWT</dt>
+                  <dd id="targetTwtMetric">0 ms</dd>
+                </div>
+                <div>
+                  <dt>Center frequency</dt>
+                  <dd id="centerFrequencyMetric">0 Hz</dd>
+                </div>
+                <div>
+                  <dt>Frequency set</dt>
+                  <dd id="frequencySetMetric">-</dd>
+                </div>
+                <div>
+                  <dt>Window length</dt>
+                  <dd id="windowLengthMetric">0 ms</dd>
+                </div>
+              </dl>
+              <div class="frequency-notes" id="frequencyNotes"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
